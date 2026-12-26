@@ -80,6 +80,10 @@ class QtConsole(RichJupyterWidget):
         maximum number of frames to consider being outside of napari.
     style_sheet: str
         String representing the style sheet the console should follow
+    font_size : int, optional
+        Font size in points for the console text. If not given, the
+        default (napari theme / Qt) font size is used. Providing a
+        larger size can improve readability/accessibility.
 
     Attributes
     ----------
@@ -93,7 +97,7 @@ class QtConsole(RichJupyterWidget):
 
     min_depth: Optional[int]
 
-    def __init__(self, viewer: 'napari.viewer.Viewer', *, min_depth: int = 1, style_sheet: str = ''):
+    def __init__(self, viewer: 'napari.viewer.Viewer', *, min_depth: int = 1, style_sheet: str = '', font_size: Optional[int] = None):
         super().__init__()
 
         self.viewer = viewer
@@ -157,10 +161,43 @@ class QtConsole(RichJupyterWidget):
         self.enable_calltips = False
 
         # Set stylings
+        self._font_size = None
         self._update_theme(style_sheet=style_sheet)
+        if font_size is not None:
+            self.set_font_size(font_size)
 
         # TODO: Try to get console from jupyter to run without a shift click
         # self.execute_on_complete_input = True
+
+    @property
+    def font_size(self):
+        """Font size in points, or None if using the default."""
+        return self._font_size
+
+    def set_font_size(self, font_size):
+        """Set the console font size in points.
+
+        Parameters
+        ----------
+        font_size : int
+            Positive font size in points. Larger values can improve
+            readability/accessibility.
+        """
+        if isinstance(font_size, bool) or not isinstance(font_size, (int, float)):
+            raise TypeError("font_size must be a positive number")
+        if font_size <= 0:
+            raise ValueError("font_size must be positive")
+        self._font_size = font_size
+        font = self.font()
+        font.setPointSize(int(round(font_size)))
+        self.setFont(font)
+        controls = (
+            getattr(self, "_control", None),
+            getattr(self, "_page_control", None),
+        )
+        for control in controls:
+            if control is not None:
+                control.setFont(font)
 
     def _in_napari(self, n: int, frame: FrameType):
         """
@@ -199,6 +236,8 @@ class QtConsole(RichJupyterWidget):
         self.syntax_style = theme['syntax_style']
         bracket_color = QColor(*str_to_rgb(theme['highlight']))
         self._bracket_matcher.format.setBackground(bracket_color)
+        if getattr(self, "_font_size", None) is not None:
+            self.set_font_size(self._font_size)
 
     def closeEvent(self, event):
         """Clean up the integrated console in napari."""
