@@ -34,6 +34,23 @@ def test_console(qtbot, make_test_viewer):
     assert console.style_sheet == style_sheet
 
 
+def test_console_font_size(qtbot, make_test_viewer):
+    """Test font_size option and set_font_size validation."""
+    viewer = make_test_viewer()
+    console = QtConsole(viewer, font_size=18)
+    qtbot.addWidget(console)
+    assert console.font_size == 18
+    assert console.font().pointSize() == 18
+    assert console._control.font().pointSize() == 18
+    console.set_font_size(24)
+    assert console.font_size == 24
+    assert console.font().pointSize() == 24
+    with pytest.raises(ValueError, match="positive"):
+        console.set_font_size(0)
+    with pytest.raises(TypeError, match="positive number"):
+        console.set_font_size("large")
+
+
 def test_ipython_console(qtbot, make_test_viewer):
     """Test mock-creating a console from within ipython."""
 
